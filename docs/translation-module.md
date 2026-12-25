@@ -76,31 +76,3 @@ Google использует неофициальные веб-адреса бе�
 Google и Yandex на контрольном пакете вернули те же тексты до и после правок. У Argos формулировки изменились при разбиении предложений: буквальная идентичность и неизменное качество не гарантируются. Словарь, двусмысленность без контекста и ошибки исходного OCR остаются ограничениями модели. Например, Windows OCR читает `units` как `tmits`, а грузоподъёмность распознаёт с ошибкой; переводчик не получает правильного исходного текста.
 
 Отсутствие ошибок HTTP не означает правильный перевод каждого слова или полное покрытие страницы. Мелкая подпись под фотографией на №6 разбита OCR на мусорные фрагменты; в итоговых PNG остаются участки оригинала и неудачные переводы. Google/Yandex дополнительно пропускают один блок при проверке пересечений оверлея. Эти проблемы относятся к OCR/группировке/наложению и в этом изменении не исправлялись. В обычном кадре после ускорения Google заметны затраты на подготовку оверлея — примерно 0,64–0,83 с; это следующий самостоятельный участок оптимизации.
-
-## Проверки и воспроизведение
-
-В предыдущем отчёте указаны 47 проверок в `tests/test_translation_batching.py`, `tests/test_translation_providers.py`, `tests/test_translator.py`. В текущем дереве этих файлов нет, поэтому воспроизвести тот набор проверок сейчас нельзя. Доступные тесты `tests/test_hotkeys.py` и `tests/test_ocr_worker.py` проверяют горячие клавиши и продолжение работы OCR после ошибок; они не подтверждают прежние замеры перевода.
-
-```powershell
-.venv\Scripts\python.exe -m unittest discover -s tests -v
-.venv\Scripts\python.exe -m ruff check --isolated --select E4,E7,E9,F core modules utilities main.py tests
-.venv\Scripts\python.exe -m compileall -q core modules utilities main.py tests
-.venv\Scripts\python.exe -m pip check
-```
-
-Исторические команды замеров ниже требуют восстановления каталога `benchmarks`, которого нет в текущем дереве:
-
-```powershell
-# Реальная цепочка Windows OCR + три провайдера, два повтора
-.venv\Scripts\python.exe benchmarks\run_pipeline.py --phase translation-final --suite providers --images 6 --repeat 2 --cached --strict
-
-# Один результат OCR для всех, первый / повтор без кэша / кэш
-.venv\Scripts\python.exe benchmarks\benchmark_translation.py --phase translation-module-final
-
-# Настоящий GUI, фоновые OCR/перевод; provider: google / yandex / argos
-.venv\Scripts\python.exe benchmarks\check_responsiveness.py --provider google --image C:\Users\qwert\OneDrive\Desktop\исходное-6.png
-```
-
-Для полного прогона нужен Windows OCR en-US, для Yandex — `.env` с ключом, для Argos — optional-зависимости и установленная модель en → ru. Онлайн-запуски расходуют квоты. Файл изображения заменяет захват экрана: `total_ms` включает OCR, обработку, перевод и показ, но исключает чтение файла, создание OCR и захват MSS. Подготовка фона пересекается с переводом, поэтому времена стадий нельзя просто сложить.
-
-В предыдущем отчёте исходные JSON/PNG указаны в `test/benchmarks/translation-final-before` и `test/benchmarks/translation-final`, сводка — в `benchmarks/results/translation-final-2026-11-13.json`. В текущем дереве этих файлов нет; приведённые выше цифры остаются историческими результатами и в рамках текущего обзора не перепроверялись. Промежуточные `translation-final-after` и `translation-module-after` описывали исследовательские прогоны до последней правки TLS; итоговыми были `translation-final` и `translation-module-final`.
